@@ -8,7 +8,7 @@
 
 <!-- Theme color: served via media queries as a pre-JS fallback; JS replaces with a single dynamic tag once it runs -->
 <meta name="theme-color" content="#f7f5ef" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#2a2a2a" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#161719" media="(prefers-color-scheme: dark)">
 
 <!-- iOS web app -->
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -54,7 +54,7 @@
     --shadow: rgba(0,0,0,.12);
   }
   body.dark{
-    --bg: #2a2a2a;
+    --bg: #161719;
     --fg: #eaeaea;
     --subtle: rgba(255,255,255,.65);
     --faint: rgba(255,255,255,.35);
@@ -113,7 +113,7 @@
     font-family: inherit;      /* always the typeface chosen in the Aa panel */
     font-size: 2rem;
     font-weight: 400;
-    font-style: italic;
+    font-style: normal;
     letter-spacing: -0.01em;
   }
   .header-actions{ display:flex; gap:8px; align-items:center; position: relative }
@@ -203,18 +203,11 @@
     margin: 0 auto;
     transition: opacity .45s ease;
   }
-  #backBtn{ margin-left: -8px }      /* optical alignment with the text below */
+  /* button padding (7px) + empty space inside the house glyph (~2.6px) pulled back,
+     so the outline of the house lines up with the left edge of the text */
+  #backBtn{ margin-left: -9.6px }
   #backBtn{ padding: 7px } #backBtn svg{ width: 21px; height: 21px }
-  .note-date{
-    flex: 1;
-    min-width: 0;
-    font-size: 1.15rem;
-    font-style: italic;
-    color: var(--subtle);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
+  .note-spacer{ flex: 1 }
   .toolbar{ display:flex; gap: 2px; position: relative }
   .toolbar .icon-btn{ padding: 7px }
   .toolbar .icon-btn svg{ width: 21px; height: 21px }
@@ -227,9 +220,12 @@
     min-height: calc(100dvh - 70px);
   }
   .editor{
-    flex: 1;
+    display: block;
     width: 100%;
-    min-height: 50vh;
+    /* grows with the text (see autoGrow in JS): no inner scrollbar, the whole
+       page scrolls as one block; at least fills the screen so any tap writes */
+    min-height: calc(100dvh - 170px);
+    overflow: hidden;
     border: none; outline: none; resize: none;
     background: transparent;
     color: var(--fg);
@@ -501,10 +497,6 @@
     transform: translateX(-50%) translateY(0);
   }
 
-  @media (max-width: 420px){
-    .note-header{ padding: 10px 14px }
-    .note-date{ font-size: 1rem }
-  }
   @media (min-width: 720px){
     .editor{ font-size: 1.1rem }
     .site-header h1{ font-size: 2.2rem }
@@ -637,7 +629,7 @@ s.setProperty('--font',f[0]);if(document.fonts&&f[0]!=='Georgia'){document.fonts
     <button id="backBtn" class="icon-btn" title="Torna alla home" aria-label="Home">
       <svg><use href="#i-home"></use></svg>
     </button>
-    <div id="noteHeaderDate" class="note-date"></div>
+    <div class="note-spacer"></div>
     <div class="toolbar">
       <button class="icon-btn reader-btn" title="Impostazioni di lettura" aria-label="Impostazioni di lettura" aria-haspopup="true" aria-expanded="false">
         <svg><use href="#i-type"></use></svg>
@@ -839,7 +831,6 @@ const menuEl     = $('menu');
 const importBtn  = $('importBtn');
 const importFile = $('importFile');
 const exportBtn  = $('exportBtn');
-const headDateEl = $('noteHeaderDate');
 const editorEl   = $('editor');
 const backBtn    = $('backBtn');
 const deleteBtn  = $('deleteBtn');
@@ -847,6 +838,15 @@ const noteCountEl= $('noteCount');
 const overlay    = $('confirmOverlay');
 const themeBtns  = document.querySelectorAll('.theme-btn');
 const readerBtns = document.querySelectorAll('.reader-btn');
+
+/* The editor grows with its content, so the page and the note scroll together
+   as a single block (no scrollbar inside the text area). */
+function autoGrow(){
+  const y = window.scrollY;
+  editorEl.style.height = 'auto';
+  editorEl.style.height = editorEl.scrollHeight + 'px';
+  window.scrollTo(0, y);              // resizing must not make the page jump
+}
 const readerPanel= $('readerPanel');
 const toastEl    = $('toast');
 
@@ -895,7 +895,7 @@ function updateMetaThemeColor(isDark){
     m.name = 'theme-color';
     document.head.appendChild(m);
   }
-  m.content = isDark ? '#2a2a2a' : '#f7f5ef';
+  m.content = isDark ? '#161719' : '#f7f5ef';
 }
 function applyTheme(stored){
   if (!THEMES.includes(stored)) stored = 'auto';
@@ -978,7 +978,11 @@ function applyReaderPrefs(){
     b.setAttribute('aria-pressed', String(Number(b.dataset.lh) === readerPrefs.lh)));
   document.querySelectorAll('#alignSeg button').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.align === readerPrefs.align)));
+  // new size / spacing / font changes the text height
+  if (!noteView.classList.contains('hidden')) requestAnimationFrame(autoGrow);
 }
+window.addEventListener('resize', () => { if (!noteView.classList.contains('hidden')) autoGrow(); });
+if (document.fonts) document.fonts.addEventListener('loadingdone', () => { if (!noteView.classList.contains('hidden')) autoGrow(); });
 function setReaderPref(key, value){
   readerPrefs[key] = value;
   localStorage.setItem(READER_KEY, JSON.stringify(readerPrefs));
@@ -1099,7 +1103,7 @@ function showNote(id){
   }
   currentId = id;
   editorEl.value = note.content || '';
-  headDateEl.textContent = formatLongDate(note.createdAt);
+  requestAnimationFrame(autoGrow);
   updateNoteMeta(note);
   homeView.classList.add('hidden');
   noteView.classList.remove('hidden');
@@ -1259,6 +1263,7 @@ document.addEventListener('mousemove', e => {
 });
 
 editorEl.addEventListener('input', () => {
+  autoGrow();
   enterFocus();
   scheduleSave();
   if (currentId){
