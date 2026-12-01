@@ -95,8 +95,10 @@
   }
   .site-header h1{
     margin:0;
-    font-size: 1.9rem;
-    font-weight: 600;
+    font-family: inherit;      /* always the typeface chosen in the Aa panel */
+    font-size: 2rem;
+    font-weight: 400;
+    font-style: italic;
     letter-spacing: -0.01em;
   }
   .header-actions{ display:flex; gap:4px; align-items:center; position: relative }
@@ -138,7 +140,7 @@
   .noteItem:focus-visible{ outline: 2px solid var(--accent); outline-offset: 4px; border-radius: 4px }
   .noteItem .row{ display:flex; align-items:baseline; justify-content:space-between; gap:12px }
   .noteItem .title{
-    font-size: 1.2rem;
+    font-size: var(--list-px, 1.2rem);   /* follows the reading size */
     font-weight: 400;
     overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
     flex: 1;
@@ -213,14 +215,14 @@
     background: transparent;
     color: var(--fg);
     font: inherit;
-    /* --font-scale evens out typefaces with a smaller x-height (Garamond, Crimson) */
-    font-size: calc(var(--read-size, 17px) * var(--font-scale, 1));
+    /* final pixel size is computed in JS (size × per-font x-height correction):
+       a plain value instead of calc(var*var), which Safari can fail to refresh */
+    font-size: var(--read-px, 17px);
     line-height: var(--read-lh, 1.7);
     text-align: var(--read-align, left);
     -webkit-hyphens: var(--read-hyphens, manual);
     hyphens: var(--read-hyphens, manual);
     padding: 0;
-    transition: font-size .12s ease, line-height .12s ease;
   }
   .editor::placeholder{ color: var(--faint); font-style: italic }
   .note-meta{
@@ -477,14 +479,14 @@
   }
   @media (min-width: 720px){
     .editor{ font-size: 1.1rem }
-    .site-header h1{ font-size: 2.1rem }
+    .site-header h1{ font-size: 2.2rem }
   }
 </style>
 <script>
 /* apply the saved typeface before first paint (no flash of Georgia) */
 (function(){try{var m={newsreader:["'Newsreader'",1.04],source:["'Source Serif'",1],literata:["'Literata'",.98],crimson:["'Crimson Pro'",1.12],garamond:["'EB Garamond'",1.12],lora:["'Lora'",.98],georgia:["Georgia",1]};
 var p=JSON.parse(localStorage.getItem('readerPrefs')||'{}');var f=m[p.font]||m.newsreader;var s=document.documentElement.style;
-s.setProperty('--font',f[0]);s.setProperty('--font-scale',f[1]);if(p.size)s.setProperty('--read-size',p.size+'px');if(p.lh)s.setProperty('--read-lh',p.lh);if(p.align)s.setProperty('--read-align',p.align);}catch(e){}})();
+s.setProperty('--font',f[0]);if(document.fonts&&f[0]!=='Georgia'){document.fonts.load('400 20px '+f[0]);document.fonts.load('italic 400 20px '+f[0]);}var z=p.size||17;s.setProperty('--read-px',(z*f[1]).toFixed(2)+'px');s.setProperty('--list-px',(z*f[1]*1.1).toFixed(2)+'px');if(p.lh)s.setProperty('--read-lh',p.lh);if(p.align)s.setProperty('--read-align',p.align);}catch(e){}})();
 </script>
 </head>
 <body class="light">
@@ -923,10 +925,12 @@ function applyReaderPrefs(){
   const root = document.documentElement.style;
   const font = fontById(readerPrefs.font);
   root.setProperty('--font', font.css);
-  root.setProperty('--font-scale', font.scale);
   document.querySelectorAll('.font-opt').forEach(b =>
     b.setAttribute('aria-pressed', String(b.dataset.font === font.id)));
-  root.setProperty('--read-size', readerPrefs.size + 'px');
+  const px = readerPrefs.size * font.scale;
+  root.setProperty('--read-px',  px.toFixed(2) + 'px');
+  root.setProperty('--list-px', (px * 1.1).toFixed(2) + 'px');   // home dates, a touch larger
+  editorEl.style.fontSize = px.toFixed(2) + 'px';                  // belt and braces for iOS Safari
   root.setProperty('--read-lh', readerPrefs.lh);
   root.setProperty('--read-align', readerPrefs.align);
   // hyphenation makes justified text far less "gappy"
