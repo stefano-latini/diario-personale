@@ -289,7 +289,7 @@
   }
   @media (hover: hover){ #newBtn:hover{ color: var(--fg); background: color-mix(in srgb, var(--fg) 20%, transparent) } }
   #newBtn:active{ transform: scale(.93) }
-  #newBtn svg{ width: 22px; height: 22px }
+  #newBtn svg{ width: 24px; height: 24px }
 
   /* trash set slightly apart from the other note tools */
   #deleteBtn{ margin-left: 12px }
@@ -298,7 +298,7 @@
   .menu{
     position: absolute;
     top: calc(100% + 6px);
-    right: 52px;          /* right-aligned just left of the + button (40px + 12px gap) */
+    right: 0;             /* set in JS: right edge lined up with the ☰ button that opened it */
     background: var(--bg);
     border: 1px solid var(--hr);
     border-radius: 12px;
@@ -330,6 +330,7 @@
   }
   @media (hover: hover){ .menu-item:hover{ background: var(--card) } }
   .menu-item:active{ background: var(--card-hover) }
+  .menu-sep{ height: 1px; background: var(--hr); margin: 6px 8px }
   .menu-item svg{ width: 18px; height: 18px; color: var(--icon); flex-shrink: 0 }
 
   /* ---------- READING SETTINGS PANEL ---------- */
@@ -514,6 +515,23 @@ s.setProperty('--font',f[0]);if(document.fonts&&f[0]!=='Georgia'){document.fonts
 
 <!-- ========== SVG SPRITE ========== -->
 <svg xmlns="http://www.w3.org/2000/svg" style="display:none" aria-hidden="true">
+  <!-- fountain-pen nib writing a line (new note) -->
+  <symbol id="i-pen" viewBox="0 0 24 24">
+    <g transform="rotate(42 6.2 18.2)">
+      <path d="M6.2 18.2 L2.4 10.6 L3.8 7.2 H8.6 L10 10.6 Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+      <rect x="3.4" y="1.6" width="5.6" height="5" rx=".8" fill="currentColor"/>
+      <path d="M6.2 18.2 V12.4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+      <circle cx="6.2" cy="11.4" r="1.15" fill="currentColor"/>
+    </g>
+    <path d="M7.5 20.4 H21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+  </symbol>
+  <!-- floppy disk (save to iCloud) -->
+  <symbol id="i-floppy" viewBox="0 0 24 24">
+    <path d="M5 3.5h11.2L20.5 7.8V19a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 19V5A1.5 1.5 0 0 1 5 3.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+    <path d="M7.5 3.5v4.6h7.5V3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+    <path d="M12.6 4.9v1.8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+    <path d="M7 20.5v-5.6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v5.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+  </symbol>
   <symbol id="i-plus" viewBox="0 0 24 24">
     <path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/>
   </symbol>
@@ -587,22 +605,28 @@ s.setProperty('--font',f[0]);if(document.fonts&&f[0]!=='Georgia'){document.fonts
   <header class="site-header">
     <h1>Diario</h1>
     <div class="header-actions">
-      <button class="icon-btn reader-btn" title="Impostazioni di lettura" aria-label="Impostazioni di lettura" aria-haspopup="true" aria-expanded="false">
-        <svg><use href="#i-type"></use></svg>
+      <button class="icon-btn save-btn" title="Salva su iCloud" aria-label="Salva su iCloud">
+        <svg><use href="#i-floppy"></use></svg>
       </button>
-      <button class="icon-btn theme-btn" title="Tema" aria-label="Cambia tema">
-        <svg><use href="#i-auto"></use></svg>
-      </button>
-      <button id="menuBtn" class="icon-btn" title="Menu" aria-label="Apri menu" aria-haspopup="true" aria-expanded="false">
+      <button class="icon-btn menu-btn" title="Menu" aria-label="Apri menu" aria-haspopup="true" aria-expanded="false">
         <svg><use href="#i-menu"></use></svg>
       </button>
       <button id="newBtn" class="icon-btn" title="Nuova nota" aria-label="Nuova nota">
-        <svg><use href="#i-plus"></use></svg>
+        <svg><use href="#i-pen"></use></svg>
       </button>
       <input type="file" id="importFile" accept=".json,application/json" hidden>
 
       <!-- Dropdown menu -->
       <div id="menu" class="menu hidden" role="menu">
+        <button class="menu-item" id="readerItem" role="menuitem">
+          <svg><use href="#i-type"></use></svg>
+          <span>Carattere e testo</span>
+        </button>
+        <button class="menu-item theme-btn" role="menuitem">
+          <svg><use href="#i-auto"></use></svg>
+          <span class="theme-label">Tema automatico</span>
+        </button>
+        <div class="menu-sep" role="separator"></div>
         <button class="menu-item" id="importBtn" role="menuitem">
           <svg><use href="#i-download"></use></svg>
           <span>Importa archivio</span>
@@ -631,11 +655,11 @@ s.setProperty('--font',f[0]);if(document.fonts&&f[0]!=='Georgia'){document.fonts
     </button>
     <div class="note-spacer"></div>
     <div class="toolbar">
-      <button class="icon-btn reader-btn" title="Impostazioni di lettura" aria-label="Impostazioni di lettura" aria-haspopup="true" aria-expanded="false">
-        <svg><use href="#i-type"></use></svg>
+      <button class="icon-btn save-btn" title="Salva su iCloud" aria-label="Salva su iCloud">
+        <svg><use href="#i-floppy"></use></svg>
       </button>
-      <button class="icon-btn theme-btn" title="Tema" aria-label="Cambia tema">
-        <svg><use href="#i-auto"></use></svg>
+      <button class="icon-btn menu-btn" title="Menu" aria-label="Apri menu" aria-haspopup="true" aria-expanded="false">
+        <svg><use href="#i-menu"></use></svg>
       </button>
       <button id="deleteBtn" class="icon-btn" title="Elimina nota" aria-label="Elimina">
         <svg><use href="#i-trash"></use></svg>
@@ -826,7 +850,8 @@ const listEl     = $('noteList');
 const searchWrap = $('searchWrap');
 const searchEl   = $('searchInput');
 const newBtn     = $('newBtn');
-const menuBtn    = $('menuBtn');
+const menuBtns   = document.querySelectorAll('.menu-btn');
+const saveBtns   = document.querySelectorAll('.save-btn');
 const menuEl     = $('menu');
 const importBtn  = $('importBtn');
 const importFile = $('importFile');
@@ -837,7 +862,6 @@ const deleteBtn  = $('deleteBtn');
 const noteCountEl= $('noteCount');
 const overlay    = $('confirmOverlay');
 const themeBtns  = document.querySelectorAll('.theme-btn');
-const readerBtns = document.querySelectorAll('.reader-btn');
 
 /* The editor grows with its content, so the page and the note scroll together
    as a single block (no scrollbar inside the text area). */
@@ -883,6 +907,8 @@ function updateThemeIcon(stored){
     btn.querySelector('use').setAttribute('href', id);
     btn.title = label;
     btn.setAttribute('aria-label', `${label} — tocca per cambiare`);
+    const t = btn.querySelector('.theme-label');
+    if (t) t.textContent = label;
   });
 }
 /* Replace the static <meta name="theme-color"> tags with one that follows
@@ -1004,58 +1030,63 @@ $('readerReset').addEventListener('click', () => {
   applyReaderPrefs();
 });
 
+/* Menu and reading panel are shared by home and note view. Each one is moved
+   next to the ☰ button that was tapped and lined up with its right edge. */
+let menuAnchor = null;
+function anchorTo(el, btn){
+  const box = btn.parentElement;                 // .header-actions or .toolbar (position:relative)
+  box.appendChild(el);
+  el.style.right = (box.getBoundingClientRect().right - btn.getBoundingClientRect().right) + 'px';
+}
+function setMenuBtnsState(open){
+  menuBtns.forEach(b => {
+    b.classList.toggle('active', open && b === menuAnchor);
+    b.setAttribute('aria-expanded', String(open && b === menuAnchor));
+  });
+}
+
 function isReaderOpen(){ return !readerPanel.classList.contains('hidden'); }
-/* One shared panel: it is moved next to whichever "Aa" button was tapped
-   (home header or note toolbar — both containers are position:relative) */
 function openReader(btn){
   closeMenu();
-  btn.parentElement.appendChild(readerPanel);
+  menuAnchor = btn;
+  anchorTo(readerPanel, btn);
   readerPanel.classList.remove('hidden');
-  btn.classList.add('active');
-  btn.setAttribute('aria-expanded', 'true');
+  setMenuBtnsState(true);
 }
 function closeReader(){
   readerPanel.classList.add('hidden');
-  readerBtns.forEach(b => {
-    b.classList.remove('active');
-    b.setAttribute('aria-expanded', 'false');
-  });
+  if (!isMenuOpen()) setMenuBtnsState(false);
 }
-readerBtns.forEach(btn => btn.addEventListener('click', e => {
-  e.stopPropagation();
-  isReaderOpen() ? closeReader() : openReader(btn);
-}));
-document.addEventListener('click', e => {
-  if (isReaderOpen() && !readerPanel.contains(e.target) &&
-      ![...readerBtns].some(b => b.contains(e.target))){
-    closeReader();
-  }
-});
 
-/* ============================================================
-   DROPDOWN MENU
-   ============================================================ */
 function isMenuOpen(){ return !menuEl.classList.contains('hidden'); }
-function openMenu(){
+function openMenu(btn){
   closeReader();
+  menuAnchor = btn;
+  anchorTo(menuEl, btn);
   menuEl.classList.remove('hidden');
-  menuBtn.setAttribute('aria-expanded', 'true');
-  menuBtn.classList.add('active');
+  setMenuBtnsState(true);
 }
 function closeMenu(){
   menuEl.classList.add('hidden');
-  menuBtn.setAttribute('aria-expanded', 'false');
-  menuBtn.classList.remove('active');
+  if (!isReaderOpen()) setMenuBtnsState(false);
 }
-menuBtn.addEventListener('click', e => {
+menuBtns.forEach(btn => btn.addEventListener('click', e => {
   e.stopPropagation();
-  isMenuOpen() ? closeMenu() : openMenu();
+  if (isMenuOpen() || isReaderOpen()){ closeMenu(); closeReader(); }
+  else openMenu(btn);
+}));
+// "Carattere e testo" swaps the menu for the reading panel, in the same spot
+$('readerItem').addEventListener('click', e => {
+  e.stopPropagation();
+  const btn = menuAnchor;
+  closeMenu();
+  openReader(btn);
 });
-// Click outside closes
+// Click outside closes either of them (the theme item keeps the menu open on purpose)
 document.addEventListener('click', e => {
-  if (isMenuOpen() && !menuEl.contains(e.target) && !menuBtn.contains(e.target)){
-    closeMenu();
-  }
+  const onMenuBtn = [...menuBtns].some(b => b.contains(e.target));
+  if (isMenuOpen() && !menuEl.contains(e.target) && !onMenuBtn) closeMenu();
+  if (isReaderOpen() && !readerPanel.contains(e.target) && !onMenuBtn) closeReader();
 });
 
 /* ============================================================
@@ -1475,6 +1506,50 @@ importFile.addEventListener('change', async e => {
     e.target.value = '';
   }
 });
+
+/* ============================================================
+   SALVA SU iCLOUD  (floppy)
+   Safari can't write to iCloud Drive by itself, so we hand the file to the
+   system share sheet: "Salva su File" → iCloud Drive → same name = replace.
+   Always the same file name, so the copy in iCloud is simply overwritten.
+   ============================================================ */
+const SAVE_NAME = 'diario.json';
+function buildSaveFile(){
+  const json = JSON.stringify(getNotes(), null, 2);
+  // some systems refuse to share application/json: fall back to plain text (same .json name)
+  for (const type of ['application/json', 'text/plain']){
+    const f = new File([json], SAVE_NAME, { type });
+    if (navigator.canShare && navigator.canShare({ files: [f] })) return f;
+  }
+  return null;
+}
+function downloadFile(name, text){
+  const blob = new Blob([text], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+saveBtns.forEach(btn => btn.addEventListener('click', () => {
+  closeMenu(); closeReader();
+  flushSave();
+  if (getNotes().length === 0){ toast('Nessuna nota da salvare'); return; }
+  // Mac: the share menu has no "Save to Files", so a normal download is the right path.
+  // (iPad also says "Macintosh" in its user agent, but it has a touch screen)
+  const isMac = /Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints === 0;
+  // must run synchronously inside the tap, or Safari blocks the share sheet
+  const file = isMac ? null : buildSaveFile();
+  if (file){
+    navigator.share({ files: [file], title: 'Diario' })
+      .then(() => toast('Diario salvato'))
+      .catch(err => { if (err && err.name !== 'AbortError') toast('Salvataggio non riuscito'); });
+  } else {
+    // Mac, or no share sheet: normal download with the same name
+    downloadFile(SAVE_NAME, JSON.stringify(getNotes(), null, 2));
+    toast('Diario scaricato come ' + SAVE_NAME);
+  }
+}));
 
 exportBtn.addEventListener('click', () => {
   closeMenu();
